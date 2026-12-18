@@ -1,0 +1,7 @@
+attack,attack_id,tool,detection_expected,fired,result,remediation,retest_result
+Password spraying,T1110.003,CrackMapExec,100011,yes,All 16 accounts compromised - shared password,Unique 18-character password per account,Zero hits
+Kerberoasting,T1558.003,Impacket GetUserSPNs,100012 and 100013,yes,svc-sql password cracked in seconds from a weak password,Rotated to 32 chars; AES required; expiry re-enabled,Hash obtained but did not crack
+AS-REP roasting,T1558.004,Impacket GetNPUsers,100014,yes,ohaddad password recovered with no credentials supplied,Pre-authentication re-enabled; audit run,Attack failed
+Domain enumeration,T1087.002,ldapsearch and BloodHound,no,LOW,Full path to Domain Admin mapped by an ordinary user,Tiered administration; ACL path removed,BloodHound shows no direct path
+ACL abuse,T1098,PowerShell,100016,yes,Helpdesk user added himself to IT-Admins,Write consent removed from IT-Admins,Access denied
+Honeypot use,T1078,n/a,100018,n/a,No account existed before remediation,Decoy account deployed,Rule armed; zero false positives

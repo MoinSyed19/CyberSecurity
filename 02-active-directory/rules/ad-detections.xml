@@ -1,0 +1,93 @@
+<!--
+  Active Directory detections.
+  Deploy to /var/ossec/etc/rules/local_rules.xml on the Wazuh manager.
+  Requires the AD audit subcategories enabled in the domain Group Policy:
+    Kerberos Authentication Service, Kerberos Service Ticket Operations,
+    Credential Validation, User Account Management, Security Group Management,
+    Directory Service Access, Audit Policy Change.
+-->
+<group name="windows,active_directory,">
+
+  <!-- 11. Password spraying: one source failing against many accounts.
+       Lockout does not trigger, because no single account fails twice. -->
+  <rule id="100011" level="12" frequency="8" timeframe="1800">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_source_ip />
+    <different_user />
+    <description>Possible password spraying: failures against multiple accounts from one source</description>
+    <mitre><id>T1110.003</id></mitre>
+  </rule>
+
+  <!-- 12. Kerberoasting by volume: a burst of service ticket requests.
+       A normal user requests a handful a day; a serious attack requests
+       dozens in minutes. -->
+  <rule id="100012" level="12" frequency="15" timeframe="300">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4769$</field>
+    <description>Possible Kerberoasting: high volume of Kerberos service ticket requests</description>
+    <mitre><id>T1558.003</id></mitre>
+  </rule>
+
+  <!-- 13. Kerberoasting by encryption type: THE IMPORTANT ONE.
+       Attackers request RC4 (0x17) because it cracks in minutes; AES takes
+       far longer. Modern clients negotiate AES automatically, so an RC4
+       service ticket request is almost never legitimate. This rule looks for
+       the choice the attacker has to make rather than counting events. -->
+  <rule id="100013" level="10">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType">^0x17$</field>
+    <description>Kerberos service ticket requested with weak RC4 encryption (possible Kerberoasting)</description>
+    <mitre><id>T1558.003</id></mitre>
+  </rule>
+
+  <!-- 14. AS-REP roasting: pre-authentication not required.
+       Event 4771 with status 0x18 means the account handed out an encrypted
+       blob to an unauthenticated requester. -->
+  <rule id="100014" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4771$</field>
+    <field name="win.eventdata.status">^0x18$</field>
+    <description>Kerberos pre-authentication not required - possible AS-REP roasting target</description>
+    <mitre><id>T1558.004</id></mitre>
+  </rule>
+
+  <!-- 15. Privilege escalation by group membership change -->
+  <rule id="100015" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4728$|^4732$|^4756$</field>
+    <description>Member added to a privileged security group</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <!-- 16. ACL abuse: a directory object was modified.
+       Changing an ACL requires WriteDacl or WriteOwner, which legitimate
+       users almost never do. -->
+  <rule id="100016" level="13">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^5136$|^4662$</field>
+    <description>Active Directory object modified - possible ACL abuse or privilege escalation</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <!-- 17. Service account with a non-expiring password.
+       Combined with an SPN, this is what makes Kerberoasting practical:
+       a cracked password works forever. -->
+  <rule id="100017" level="8">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4738$</field>
+    <field name="win.eventdata.passwordNeverExpires">^%%2089$</field>
+    <description>User account configured with a password that never expires</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <!-- 18. Honeypot account used. Any authentication attempt against a
+       decoy account is suspicious by definition. -->
+  <rule id="100018" level="14">
+    <if_sid>60103</if_sid>
+    <field name="win.eventdata.targetUserName">^svc-backup-legacy$</field>
+    <description>Honeypot account used - immediate investigation required</description>
+    <mitre><id>T1078</id></mitre>
+  </rule>
+
+</group>
