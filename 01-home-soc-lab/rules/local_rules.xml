@@ -1,0 +1,112 @@
+<!--
+  Detection rules for the home SOC lab.
+  Deploy to /var/ossec/etc/rules/local_rules.xml on the Wazuh manager.
+  Custom rules use IDs from 100000 upward to avoid clashing with built-in rules.
+-->
+<group name="windows,local,soc_lab,">
+
+  <!-- 1. Brute force against a single account -->
+  <rule id="100001" level="10" frequency="10" timeframe="300">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_source_ip />
+    <description>Possible brute force: 10 failed logons from one source</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+  </rule>
+
+  <!-- 2. Password spraying. Widened to 30 minutes after a slow attack
+       bypassed the original 5-minute window. -->
+  <rule id="100002" level="12" frequency="8" timeframe="1800">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_source_ip />
+    <different_user />
+    <description>Possible password spraying: failures against multiple accounts from one source</description>
+    <mitre>
+      <id>T1110.003</id>
+    </mitre>
+  </rule>
+
+  <!-- 3. Successful logon after repeated failures -->
+  <rule id="100003" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4624$</field>
+    <if_matched_sid>60122</if_matched_sid>
+    <same_source_ip />
+    <description>Successful logon following multiple failures from the same source</description>
+    <mitre>
+      <id>T1078</id>
+    </mitre>
+  </rule>
+
+  <!-- 4. Encoded or obfuscated PowerShell -->
+  <rule id="100004" level="11">
+    <if_sid>61603</if_sid>
+    <field name="win.eventdata.commandLine">-enc|-EncodedCommand|FromBase64String</field>
+    <description>PowerShell launched with an encoded command</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+
+  <!-- 5. New service installed (common persistence) -->
+  <rule id="100005" level="9">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^7045$</field>
+    <description>New Windows service installed</description>
+    <mitre>
+      <id>T1543.003</id>
+    </mitre>
+  </rule>
+
+  <!-- 6. Security audit log cleared -->
+  <rule id="100006" level="13">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^1102$</field>
+    <description>Windows security audit log was cleared</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+  </rule>
+
+  <!-- 7. New account added to a privileged group -->
+  <rule id="100007" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4728$|^4732$</field>
+    <description>Account added to a privileged security group</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+
+  <!-- 8. Credential dumping against LSASS -->
+  <rule id="100008" level="13">
+    <if_sid>61613</if_sid>
+    <field name="win.eventdata.targetImage">lsass.exe</field>
+    <description>Process accessed LSASS memory (possible credential dumping)</description>
+    <mitre>
+      <id>T1003</id>
+    </mitre>
+  </rule>
+
+  <!-- 9. SQL injection attempt in web requests -->
+  <rule id="100009" level="10">
+    <if_sid>31100</if_sid>
+    <field name="url">UNION.*SELECT|OR 1=1|information_schema</field>
+    <description>Possible SQL injection attempt in a web request</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+  </rule>
+
+  <!-- 10. Outbound connection to an address on a threat-intelligence list -->
+  <rule id="100010" level="12">
+    <if_sid>60000</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/bad_ips</list>
+    <description>Outbound connection to a known-malicious address</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+  </rule>
+
+</group>

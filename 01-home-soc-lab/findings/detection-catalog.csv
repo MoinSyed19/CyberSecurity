@@ -1,0 +1,11 @@
+rule_id,name,attack_technique,severity,data_source,known_false_positive,response,tuned
+100001,Brute force on one account,T1110.001,High,Windows 4625,Locked-out user retrying,Verify with the user; lock the account if unconfirmed,no
+100002,Password spraying,T1110.003,High,Windows 4625,Shared NAT or proxy address,Check the source country; block if unrecognised,yes - window widened from 5 to 30 minutes
+100003,Login success after failures,T1078,Critical,Windows 4625 then 4624,User finally remembered the password,Revoke sessions and require a password reset,no
+100004,Encoded PowerShell,T1059.001,High,Sysmon process creation,Legitimate admin scripts,Inspect the decoded command before acting,no
+100005,New service installed,T1543.003,Medium,Windows 7045,Software installation by IT,Verify against the change log,no
+100006,Audit log cleared,T1070.001,Critical,Windows 1102,None expected,Treat as malicious until proven otherwise,no
+100007,New privileged account,T1136.001,High,Windows 4728/4732,Legitimate onboarding,Confirm with the account owner,no
+100008,Credential dumping,T1003,Critical,Process access events,Backup or antivirus software,Isolate the host immediately,yes - needs work, renamed binaries bypassed the field match
+100009,SQL injection in web requests,T1190,High,Apache access log,Penetration tests,Check whether the request succeeded,no
+100010,Connection to known-bad IP,T1071,High,Network flow,False positives in the threat feed,Verify the feed; block if confirmed,no

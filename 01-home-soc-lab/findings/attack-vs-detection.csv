@@ -1,0 +1,13 @@
+attack,attack_id,tool,detection_expected,fired,time_to_detect_seconds,notes
+Port scan,T1046,Nmap,100010,no,,No scan detection existed. Added one after testing.
+Brute force single account,T1110.001,Hydra,100001,yes,11,Fired on the 10th failure as designed.
+Password spraying (fast),T1110.003,CrackMapExec,100002,yes,42,Fired at 8 accounts as designed.
+Password spraying (slow, 1 hour),T1110.003,CrackMapExec,100002,NO,,MISSED. Rule window was too short. Widened to 30 minutes and retested.
+Successful login after failures,T1078,Manual,100003,yes,3,Correlation worked correctly.
+Encoded PowerShell,T1059.001,Atomic,100004,yes,18,Detected on process creation event.
+New service installed,T1543.003,Atomic,100005,yes,6,Event 7045 captured.
+Audit log cleared,T1070.001,Atomic,100006,yes,4,High severity as intended.
+Credential dumping,T1003,Atomic,100008,partial,,Fired once but missed a second method using a renamed binary. Field match was too specific.
+Directory brute force,T1083,Gobuster,new rule,no,,No detection existed. Wrote one from the web access log.
+SQL injection,T1190,sqlmap,100009,yes,9,Pattern matched in the URL.
+Cross-site scripting,T1059.007,Manual,new rule,no,,Not detectable from the access log alone. Needs application-layer logging.
